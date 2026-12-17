@@ -8,31 +8,15 @@ env:
   BUILD_TYPE: Release
 
 jobs:
-  fetch-aseprite-info:
-    name: Fetch deps info
-    runs-on: ubuntu-latest
-    outputs:
-      download-link: ${{ steps.aseprite-link.outputs.download-link }}
-      release-tag: ${{ steps.aseprite-link.outputs.release-tag }}
-    steps:
-      - name: Fetch Aseprite release link
-        id: aseprite-link
-        uses: a1393323447/fetch-release@main
-        with:
-            group: aseprite
-            repo: aseprite
-            match: Aseprite-.*?-Source.zip
-
   build-aseprite:
     name: Build Aseprite
-    needs: fetch-aseprite-info
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
       - name: Install Aseprite
         shell: bash
         run: |
-          git clone --recurse-submodules -j8 https://github.com/aseprite/aseprite --branch ${{ needs.fetch-aseprite-info.outputs.release-tag }}
+          git clone --recurse-submodules -j8 https://github.com/aseprite/aseprite --branch v1.3.18.7
       - name: Install Skia
         working-directory: aseprite
         shell: bash
@@ -122,20 +106,20 @@ jobs:
       - name: Create ZIP archive
         if: runner.os != 'macOS'
         working-directory: aseprite/build/bin
-        run: 7z -tzip a Aseprite-${{ needs.fetch-aseprite-info.outputs.release-tag }}-${{ runner.os }}.zip *
+        run: 7z -tzip a Aseprite-v1.3.18.7-${{ runner.os }}.zip *
       - name: Package and verify macOS archive
         if: runner.os == 'macOS'
         timeout-minutes: 10
         working-directory: aseprite/build/bin
         shell: bash
         env:
-          ARCHIVE_NAME: Aseprite-${{ needs.fetch-aseprite-info.outputs.release-tag }}-${{ runner.os }}.zip
+          ARCHIVE_NAME: Aseprite-v1.3.18.7-${{ runner.os }}.zip
         run: bash "$GITHUB_WORKSPACE/.github/scripts/package-macos.sh" "$ARCHIVE_NAME"
       - name: Upload validation artifact
         uses: actions/upload-artifact@v7
         with:
-          name: Aseprite-${{ needs.fetch-aseprite-info.outputs.release-tag }}-${{ runner.os }}-${{ runner.arch }}-attempt${{ github.run_attempt }}
-          path: aseprite/build/bin/Aseprite-${{ needs.fetch-aseprite-info.outputs.release-tag }}-${{ runner.os }}.zip
+          name: Aseprite-v1.3.18.7-${{ runner.os }}-${{ runner.arch }}-attempt${{ github.run_attempt }}
+          path: aseprite/build/bin/Aseprite-v1.3.18.7-${{ runner.os }}.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
